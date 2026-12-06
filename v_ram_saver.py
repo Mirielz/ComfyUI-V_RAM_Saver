@@ -1,3 +1,20 @@
+"""
+comfyui-v-ram-saver: ComfyUI passthrough node that frees model memory mid-workflow.
+
+Returns its anything input unchanged and a status string. Wire anything from the LAST consumer of the routed model so the node runs after it.
+
+Actions (applied to wipe_model: MODEL, CLIP or VAE):
+wipe - Empties all weights from VRAM and RAM without a CPU copy; unpatches the model, drops ComfyUI's loaded-model bookkeeping and forces clear_cache. Takes priority over offload_model.
+wipe_nested - With wipe, also wipes nested additional models (ControlNet, etc.).
+offload_model - Normal ComfyUI unload to CPU (ignored if wipe is active).
+clear_cache - Schedules a node output cache reset after the prompt ends, without unloading other models.
+
+Wiped models must be reloaded by their loader on the next run. If the cache reset cannot be scheduled, the wipe is aborted to avoid stale cache.
+
+Console output is ANSI-colored (disabled by NO_COLOR) and lists the freed VRAM/RAM and source loader file names.
+
+Registers: V_RAM_Saver (category 'X-tools', display name 'V_RAM Saver (Wipe Model)').
+"""
 import ctypes
 import gc
 import logging
